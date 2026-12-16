@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
-import { starterGarden } from './starterGarden.js';
+import { starterGarden } from '../shared/starterGarden.js';
 
 // Windows briefly locks files that antivirus or indexing is reading, so a rename can need a few tries.
 async function replace(from, to) {

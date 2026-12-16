@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "concurrently -k -n api,web \"node --watch-path=server --watch-path=shared server/index.js --port=3001\" \"vite\"",
     "build": "vite build",
+    "build:static": "vite build --mode static",
     "start": "node server/index.js",
     "test": "node --test"
   },

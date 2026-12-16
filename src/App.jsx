@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GARDEN_RADIUS } from '../shared/garden.js';
-import { digUpFlower, loadGarden, plantFlower } from './api.js';
+import { digUpFlower, loadGarden, plantFlower } from './garden.js';
 import { DigIcon, LilyIcon, LisianthusIcon, MoonIcon, SunIcon } from './icons.jsx';
 import { moonPhase } from './moonPhase.js';
 import World from './scene/World.jsx';

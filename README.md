@@ -21,10 +21,16 @@ Open http://localhost:5173. For a production build, run `npm run build`, then `n
 | Folder | What's there |
 | --- | --- |
 | `src/scene` | The 3D world (React Three Fiber). `flowerGeometry.js` grows each flower from its seed. |
-| `src` | The page around it: planting controls, light and dark mode |
+| `src` | The page around it: planting controls, light and dark mode. `api.js` saves through the server, `browserGarden.js` in the browser. |
 | `server` | Express API: `GET /api/garden`, `POST /api/flowers`, `DELETE /api/flowers/:id` |
 | `shared` | Rules both sides use, such as garden size and the flower limit |
 
 The garden is saved in `data/garden.json`. Delete that file and restart the server to begin again with the starter garden.
+
+## Put it on Vercel
+
+Vercel hosts the page but not the Node server, so `vercel.json` builds a version that saves the garden in each visitor's browser instead. Visitors each get their own garden, and it lasts until they clear their browser data. `npm run build:static` makes the same version for any other static host.
+
+## Share the server
 
 The API only accepts connections from this computer. It has no sign-in, so add one before setting `HOST` to make it reachable by others.

@@ -1,5 +1,4 @@
-import { randomUUID } from 'node:crypto';
-import { seededRandom } from '../shared/garden.js';
+import { seededRandom } from './garden.js';
 
 // The giants are placed by hand so the opening view is composed; the rest scatter around them.
 const GIANTS = [
@@ -12,7 +11,7 @@ const GIANTS = [
 
 export function starterGarden() {
   const random = seededRandom(2024);
-  const flowers = GIANTS.map(([kind, x, z, seed]) => ({ id: randomUUID(), kind, size: 'towering', x, z, seed }));
+  const flowers = GIANTS.map(([kind, x, z, seed]) => ({ id: crypto.randomUUID(), kind, size: 'towering', x, z, seed }));
 
   const scatter = (count, size, spacing) => {
     for (let placed = 0, tries = 0; placed < count && tries < 3000; tries++) {
@@ -24,7 +23,7 @@ export function starterGarden() {
       if (size === 'tall' && x > 1 && x < 6.6 && z > -2.5) continue; // keeps the nests in view
       if (flowers.some((f) => Math.hypot(f.x - x, f.z - z) < spacing)) continue;
       flowers.push({
-        id: randomUUID(),
+        id: crypto.randomUUID(),
         kind: placed % 2 ? 'lily' : 'lisianthus',
         size,
         x: +x.toFixed(3),
