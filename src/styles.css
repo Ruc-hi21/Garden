@@ -36,10 +36,13 @@ button:focus-visible, .choice input:focus-visible + span { outline: 3px solid va
 .top h1 { font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem); font-weight: 400; line-height: 1.1; }
 .top h1, .top p { text-shadow: 0 0 12px var(--halo), 0 0 3px var(--halo); }
 .top p { margin-top: 0.3rem; }
-.theme {
+.switches { display: flex; flex: none; gap: 0.5rem; }
+.switch {
   pointer-events: auto; flex: none; display: flex; align-items: center; gap: 0.5rem;
-  min-height: 2.75rem; padding: 0.4rem 1.1rem 0.4rem 0.8rem; border-radius: 99px; background: var(--surface);
+  min-height: 2.75rem; padding: 0.4rem 0.65rem; border-radius: 99px; background: var(--surface);
 }
+
+.switch span { padding-right: 0.35rem; }
 
 .bottom {
   position: fixed; inset: auto 0 0; padding: 0 1rem 1.25rem;
@@ -59,7 +62,7 @@ button:focus-visible, .choice input:focus-visible + span { outline: 3px solid va
   border-radius: 99px; white-space: nowrap;
 }
 .choice :is(b, i) { font-weight: inherit; font-style: normal; white-space: pre; }
-.choice:hover span, .plain:hover, .theme:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
+.choice:hover span, .plain:hover, .switch:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .choice input:checked + span { background: var(--chosen); color: var(--on-chosen); }
 .plain { border: 1.5px solid currentColor; }
 .plain:disabled { opacity: 0.5; cursor: default; }

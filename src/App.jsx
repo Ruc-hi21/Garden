@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GARDEN_RADIUS } from '../shared/garden.js';
 import { digUpFlower, loadGarden, plantFlower } from './garden.js';
-import { DigIcon, LilyIcon, LisianthusIcon, MoonIcon, SunIcon } from './icons.jsx';
+import { DigIcon, LilyIcon, LisianthusIcon, MoonIcon, SoundOffIcon, SoundOnIcon, SunIcon } from './icons.jsx';
 import { moonPhase } from './moonPhase.js';
+import { setSound, soundOn } from './sound.js';
 import World from './scene/World.jsx';
 
 const TOOLS = [
@@ -34,6 +35,7 @@ function Choices({ legend, name, options, value, onChange }) {
 
 export default function App() {
   const [night, setNight] = useState(document.documentElement.dataset.theme === 'night');
+  const [sound, setSoundState] = useState(soundOn);
   const [flowers, setFlowers] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [tool, setTool] = useState('lily');
@@ -123,10 +125,21 @@ export default function App() {
             </p>
           )}
         </div>
-        <button type="button" className="theme" onClick={switchTheme}>
-          {night ? <SunIcon /> : <MoonIcon />}
-          {night ? 'Light mode' : 'Dark mode'}
-        </button>
+        <div className="switches">
+          <button
+            type="button"
+            className="switch"
+            aria-label={sound ? 'Mute the birds' : 'Unmute the birds'}
+            title={sound ? 'Mute the birds' : 'Unmute the birds'}
+            onClick={() => { setSound(!sound); setSoundState(!sound); }}
+          >
+            {sound ? <SoundOnIcon /> : <SoundOffIcon />}
+          </button>
+          <button type="button" className="switch" onClick={switchTheme}>
+            {night ? <SunIcon /> : <MoonIcon />}
+            <span>{night ? 'Light mode' : 'Dark mode'}</span>
+          </button>
+        </div>
       </header>
 
       <div className="bottom">

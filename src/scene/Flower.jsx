@@ -60,7 +60,7 @@ export default function Flower({ flower, isNew, digging, onDig }) {
   const group = useRef();
   const petals = useRef();
   const centres = useRef();
-  const state = useRef({ born: isNew ? null : -100, left: null, next: 4 + (seed % 5000) / 110 });
+  const state = useRef({ born: isNew ? null : -100, left: null, next: 8 + Math.random() * 45 });
 
   const drawPetals = (since) => {
     blooms.forEach((bloom, b) =>

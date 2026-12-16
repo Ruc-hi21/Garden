@@ -5,11 +5,9 @@ import * as THREE from 'three';
 import Fireflies from './Fireflies.jsx';
 import Flower, { FlowerLight } from './Flower.jsx';
 import Ground from './Ground.jsx';
-import { reducedMotion, uniforms } from './shared.js';
+import { CHANGEOVER, reducedMotion, uniforms } from './shared.js';
 import Sky from './Sky.jsx';
 import Tree from './Tree.jsx';
-
-const CHANGEOVER = 4; // seconds for the sun and moon to trade places
 
 function Clock({ night }) {
   const begun = useRef(false);

@@ -2,8 +2,9 @@
 
 A 3D garden of white lilies and purple lisianthus that ignores the laws of nature. Stems corkscrew, loop, turn square corners or skip a section altogether, and petals drift off, circle their flower and settle back.
 
-- **Light mode:** a soft sun, slow clouds, and birds looking around and singing in their nests.
-- **Dark mode:** a night modelled on the real one, with a turning sky of stars, the Milky Way, fireflies that flash in pulses, and the moon in today's actual phase. The birds sleep.
+- **Light mode:** a soft sun, slow clouds, adult birds circling overhead, and chicks chirping in their nests.
+- **Dark mode:** a night modelled on the real one, with a turning sky of stars, the Milky Way, fireflies that flash in pulses, and the moon in today's actual phase. The birds sleep in their nests.
+- **In between:** the sun and moon trade places while the adult birds fly home to roost, or take off for the day.
 
 ## Run it
 

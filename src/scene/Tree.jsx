@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { seededRandom } from '../../shared/garden.js';
-import Bird from './Bird.jsx';
+import { Adult, Chick } from './Bird.jsx';
 import { paint, taperedTube } from './flowerGeometry.js';
 import { groundHeight, TREE } from './shared.js';
 
@@ -23,20 +23,28 @@ const LIMBS = [
 const NESTS = [
   {
     at: [-1.78, 2.98, 1.28], size: 1.5,
-    birds: [
-      { place: [0.2, 0.1, -0.06], size: 0.92, turn: -0.75 },
-      { place: [-0.23, 0.08, 0.1], size: 0.6, turn: 0.6, chick: true },
-      { place: [-0.02, 0.07, 0.24], size: 0.55, turn: 0.1, chick: true },
+    adults: [{ place: [0.2, 0.12, -0.08], size: 0.92, turn: -0.45 }],
+    chicks: [
+      { place: [-0.22, 0.1, 0.06], size: 0.66, turn: 0.45 },
+      { place: [0.03, 0.08, 0.24], size: 0.6, turn: 0.05 },
     ],
   },
   {
     at: [-1.05, 4.98, 1.08], size: 1.35,
-    birds: [
-      { place: [-0.17, 0.1, 0.06], size: 0.82, turn: 0.55 },
-      { place: [0.2, 0.1, 0.02], size: 0.82, turn: -0.65 },
+    adults: [
+      { place: [-0.2, 0.12, -0.06], size: 0.82, turn: 0.4 },
+      { place: [0.2, 0.12, -0.08], size: 0.82, turn: -0.4 },
+    ],
+    chicks: [
+      { place: [-0.13, 0.08, 0.24], size: 0.6, turn: 0.2 },
+      { place: [0.16, 0.08, 0.23], size: 0.62, turn: -0.25 },
     ],
   },
 ];
+// Adults move through the whole garden, so their spots are measured from the tree, not the nest.
+const ADULTS = NESTS.flatMap(({ at, size, adults }) =>
+  adults.map((bird) => ({ home: bird.place.map((v, i) => at[i] + v * size), size: bird.size * size, turn: bird.turn })),
+);
 // Leaf clusters as [x, y, z, radius].
 const CLUSTERS = [
   [0.1, 5.6, -0.4, 1.9], [1.6, 5.4, -0.2, 1.5], [2.2, 4.4, 0.5, 1.2], [-0.5, 6.5, -0.7, 1.5],
@@ -121,9 +129,10 @@ export default function Tree() {
       {NESTS.map((nest, i) => (
         <group key={i} position={nest.at} scale={nest.size}>
           <mesh geometry={nests[i]} material={wood} castShadow receiveShadow />
-          {nest.birds.map((bird, j) => <Bird key={j} id={i * 3 + j + 1} {...bird} />)}
+          {nest.chicks.map((chick, j) => <Chick key={j} id={i * 2 + j + 1} {...chick} />)}
         </group>
       ))}
+      {ADULTS.map((bird, i) => <Adult key={i} index={i} id={i + 5} {...bird} />)}
     </group>
   );
 }

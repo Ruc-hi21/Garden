@@ -12,4 +12,5 @@ export function groundHeight(x, z) {
   return lawn + hills;
 }
 
+export const CHANGEOVER = 7; // seconds for day and night to trade places, and for the birds to fly home
 export const TREE = [6.3, 0, -2.2];
