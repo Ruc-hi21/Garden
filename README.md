@@ -1,0 +1,30 @@
+# The Unlikely Garden
+
+A 3D garden of white lilies and purple lisianthus that ignores the laws of nature. Stems corkscrew, loop, turn square corners or skip a section altogether, and petals drift off, circle their flower and settle back.
+
+- **Light mode:** a soft sun, slow clouds, and birds looking around and singing in their nests.
+- **Dark mode:** a night modelled on the real one, with a turning sky of stars, the Milky Way, fireflies that flash in pulses, and the moon in today's actual phase. The birds sleep.
+
+## Run it
+
+```
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. For a production build, run `npm run build`, then `npm start`, and open http://localhost:3001.
+
+`npm test` checks the API.
+
+## How it fits together
+
+| Folder | What's there |
+| --- | --- |
+| `src/scene` | The 3D world (React Three Fiber). `flowerGeometry.js` grows each flower from its seed. |
+| `src` | The page around it: planting controls, light and dark mode |
+| `server` | Express API: `GET /api/garden`, `POST /api/flowers`, `DELETE /api/flowers/:id` |
+| `shared` | Rules both sides use, such as garden size and the flower limit |
+
+The garden is saved in `data/garden.json`. Delete that file and restart the server to begin again with the starter garden.
+
+The API only accepts connections from this computer. It has no sign-in, so add one before setting `HOST` to make it reachable by others.
