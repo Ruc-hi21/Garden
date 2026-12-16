@@ -19,5 +19,6 @@ export const DigIcon = () => <Svg><path {...line} d="M4 -9L9 -4M6.5 -6.5L-1 1M-4
 const speaker = <path {...line} d="M-9 -3H-6L-1 -7V7L-6 3H-9Z" />;
 export const SoundOnIcon = () => <Svg>{speaker}<path {...line} d="M3 -3.5A5 5 0 0 1 3 3.5M6 -6.5A9 9 0 0 1 6 6.5" /></Svg>;
 export const SoundOffIcon = () => <Svg>{speaker}<path {...line} d="M3 -3L9 3M9 -3L3 3" /></Svg>;
+export const ChevronIcon = ({ up }) => <Svg><path {...line} d={up ? 'M-6 3L0 -3L6 3' : 'M-6 -3L0 3L6 -3'} /></Svg>;
 export const SunIcon = () => <Svg><circle {...line} r="4" />{around(8, <path {...line} d="M0 -7.5V-9.5" />)}</Svg>;
 export const MoonIcon = () => <Svg><path {...line} d="M8 3A8.5 8.5 0 1 1 -3 -8A7 7 0 0 0 8 3Z" /></Svg>;

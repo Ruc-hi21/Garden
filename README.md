@@ -23,10 +23,10 @@ Open http://localhost:5173. For a production build, run `npm run build`, then `n
 | --- | --- |
 | `src/scene` | The 3D world (React Three Fiber). `flowerGeometry.js` grows each flower from its seed. |
 | `src` | The page around it: planting controls, light and dark mode. `api.js` saves through the server, `browserGarden.js` in the browser. |
-| `server` | Express API: `GET /api/garden`, `POST /api/flowers`, `DELETE /api/flowers/:id` |
+| `server` | Express API: `GET` and `PUT /api/garden`, `POST /api/flowers`, `DELETE /api/flowers/:id` |
 | `shared` | Rules both sides use, such as garden size and the flower limit |
 
-The garden is saved in `data/garden.json`. Delete that file and restart the server to begin again with the starter garden.
+The garden is saved in `data/garden.json`. To begin again with the starter garden, choose **Clear the garden**, then **Reset the garden**.
 
 ## Put it on Vercel
 

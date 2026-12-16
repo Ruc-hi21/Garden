@@ -22,12 +22,20 @@ function Grass() {
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = uniforms.uTime;
       shader.uniforms.uWind = wind;
-      shader.vertexShader = `uniform float uTime, uWind; varying float vTall;\n${shader.vertexShader}`.replace(
+      shader.uniforms.uGustAt = uniforms.uGustAt;
+      shader.vertexShader = `uniform float uTime, uWind, uGustAt; varying float vTall;\n${shader.vertexShader}`.replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
          vTall = position.y;
          vec2 root = instanceMatrix[3].xz;
-         transformed.z += sin(uTime * 1.3 + root.x * .7 + root.y * .4) * .28 * position.y * position.y * uWind;`,
+         transformed.z += sin(uTime * 1.3 + root.x * .7 + root.y * .4) * .28 * position.y * position.y * uWind;
+         // A passing gust lays the blades over toward +X, whichever way each one faces.
+         float since = uTime - uGustAt - max(0., root.x + 11.) * .075;
+         float gust = smoothstep(0., .35, since) * (1. - smoothstep(1.4, 3., since)) * (.8 + .2 * sin(uTime * 17. + root.y * 3.)) * uWind;
+         vec3 push = vec3(.26, -.07, 0.) * gust * position.y * position.y;
+         transformed += vec3(dot(instanceMatrix[0].xyz, push) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz),
+                             dot(instanceMatrix[1].xyz, push) / dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz),
+                             dot(instanceMatrix[2].xyz, push) / dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz));`,
       );
       shader.fragmentShader = `varying float vTall;\n${shader.fragmentShader}`
         .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(.62, 1.22, vTall);')

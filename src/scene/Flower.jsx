@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { growFlower, SPECIES } from './flowerGeometry.js';
-import { groundHeight, reducedMotion, uniforms } from './shared.js';
+import { groundHeight, gustDelay, reducedMotion, uniforms } from './shared.js';
 
-const { lerp } = THREE.MathUtils;
+const { lerp, smoothstep } = THREE.MathUtils;
 const solid = (options) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, ...options });
 
 // Petals glow a little on their own: sunlit through in the day, moonlit at night.
@@ -51,7 +51,31 @@ function posePetal(target, petal, i, progress) {
   return target.multiply(petal.pose);
 }
 
-export default function Flower({ flower, isNew, digging, onDig }) {
+const bow = new THREE.Matrix4();
+const centre = new THREE.Vector3();
+const spin = new THREE.Quaternion();
+const size3 = new THREE.Vector3();
+const stemBow = (since) => -1.25 * smoothstep(since, 0, 1.1); // radians, leaning downwind
+
+// The gust tears a petal off the bowing stem and carries it away downwind, tumbling.
+function blowPetal(target, i, since, bloom, petal) {
+  const tornAt = 0.25 + ((i * 7) % 11) * 0.075;
+  const t = Math.max(0, since - tornAt);
+  posePetal(target, petal, i, 0).premultiply(bloom.matrix).premultiply(bow.makeRotationZ(stemBow(Math.min(since, tornAt))));
+  if (t === 0) return target;
+  centre.set(0.5, 0.6, 0).applyMatrix4(target);
+  target.premultiply(shift.makeTranslation(-centre.x, -centre.y, -centre.z));
+  axis.set(Math.sin(i * 2.1), Math.cos(i * 1.3), Math.sin(i * 0.7 + 1)).normalize();
+  spin.setFromAxisAngle(axis, t * (3 + (i % 4)));
+  centre.x += 1.6 * t + 2.6 * t * t;
+  centre.y += 1.1 * t + Math.sin(t * 2.6 + i) * 0.5 * Math.min(1, t);
+  centre.z += Math.sin(t * 1.9 + i * 1.7) * 0.9 * Math.min(1, t);
+  return target.premultiply(tumble.compose(centre, spin, size3.setScalar(1 - smoothstep(t, 2, 3.2))));
+}
+
+// growDelay: seconds to wait before sprouting; undefined for flowers already grown.
+// leaving: the gust is taking this one.
+export default function Flower({ flower, growDelay, leaving, digging, onDig }) {
   const { kind, size, seed, x, z } = flower;
   const species = SPECIES[kind];
   const { stem, blooms } = useMemo(() => growFlower({ kind, size, seed }), [kind, size, seed]);
@@ -60,7 +84,8 @@ export default function Flower({ flower, isNew, digging, onDig }) {
   const group = useRef();
   const petals = useRef();
   const centres = useRef();
-  const state = useRef({ born: isNew ? null : -100, left: null, next: 8 + Math.random() * 45 });
+  const stalk = useRef();
+  const state = useRef({ born: growDelay === undefined ? -100 : null, left: null, next: null });
 
   const drawPetals = (since) => {
     blooms.forEach((bloom, b) =>
@@ -85,8 +110,9 @@ export default function Flower({ flower, isNew, digging, onDig }) {
     const s = state.current;
     const still = reducedMotion.matches;
 
-    s.born ??= t;
-    const age = still ? 1 : Math.min(1, (t - s.born) / 1.5);
+    s.born ??= t + growDelay;
+    s.next ??= t + 8 + Math.random() * 45;
+    const age = still ? 1 : THREE.MathUtils.clamp((t - s.born) / 1.5, 0, 1);
     const k = age - 1;
     group.current.scale.setScalar(Math.max(0.001, 1 + 2.4 * k ** 3 + 1.4 * k ** 2)); // springs slightly past full size
 
@@ -95,6 +121,21 @@ export default function Flower({ flower, isNew, digging, onDig }) {
       group.current.rotation.z = Math.sin(t * 0.8 + x * 0.6) * sway;
       group.current.rotation.x = Math.sin(t * 0.63 + z * 0.5 + 2) * sway * 0.7;
       if (s.left === null && t > s.next) s.left = t;
+    }
+    if (leaving) {
+      const since = Math.max(0, t - uniforms.uGustAt.value - gustDelay(x));
+      blooms.forEach((bloom, b) =>
+        species.layout.forEach((petal, i) => {
+          petals.current.setMatrixAt(b * perBloom + i, blowPetal(matrix, b * perBloom + i, since, bloom, petal));
+        }),
+      );
+      petals.current.instanceMatrix.needsUpdate = true;
+      // The bare stem bows to the ground and is gone.
+      for (const part of [stalk.current, centres.current]) {
+        part.rotation.z = stemBow(since);
+        part.scale.setScalar(Math.max(0.001, 1 - smoothstep(since, 0.9, 2)));
+      }
+      return;
     }
     if (s.left !== null) {
       const since = t - s.left;
@@ -107,7 +148,7 @@ export default function Flower({ flower, isNew, digging, onDig }) {
   });
 
   const touch = (e) => {
-    if (e.delta > 5) return; // the visitor was turning the view
+    if (leaving || e.delta > 5) return; // the visitor was turning the view
     e.stopPropagation();
     if (digging) onDig(flower);
     else state.current.left ??= uniforms.uTime.value;
@@ -115,7 +156,7 @@ export default function Flower({ flower, isNew, digging, onDig }) {
 
   return (
     <group ref={group} position={[x, groundHeight(x, z) - 0.02, z]} dispose={null}>
-      <mesh geometry={stem} material={greenMaterial} castShadow receiveShadow />
+      <mesh ref={stalk} geometry={stem} material={greenMaterial} castShadow receiveShadow />
       <instancedMesh ref={petals} args={[species.petal, petalMaterial[kind], blooms.length * perBloom]} castShadow receiveShadow frustumCulled={false} raycast={() => null} />
       <instancedMesh ref={centres} args={[species.centre, greenMaterial, blooms.length]} frustumCulled={false} raycast={() => null} />
       {blooms.map((bloom, i) => (

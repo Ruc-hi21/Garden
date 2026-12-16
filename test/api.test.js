@@ -46,6 +46,23 @@ test('bad flowers are refused', async () => {
     assert.equal((await plant({ ...good, ...bad })).status, 400, JSON.stringify(bad));
 });
 
+test('the garden can be cleared, stays clear after a restart, and can be refilled', async () => {
+  const put = (flowers) =>
+    fetch(`${base}/garden`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ flowers }) });
+  const { flowers: before } = await (await fetch(`${base}/garden`)).json();
+
+  assert.equal((await put([])).status, 200);
+  assert.deepEqual((await openStore(file)).all(), []);
+
+  for (const bad of [undefined, 'all', [null], [{ ...good, kind: 'rose' }], Array(151).fill(good)])
+    assert.equal((await put(bad)).status, 400);
+  assert.deepEqual((await openStore(file)).all(), []);
+
+  const { flowers: after } = await (await put(before)).json();
+  const shape = ({ id, ...rest }) => rest;
+  assert.deepEqual(after.map(shape), before.map(shape));
+});
+
 test('planting many at once loses none, and stops at the limit', async () => {
   const statuses = (await Promise.all(Array.from({ length: 120 }, () => plant(good)))).map((r) => r.status);
   assert.equal(statuses.filter((s) => s === 201).length, 109);

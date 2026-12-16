@@ -16,9 +16,22 @@ function problemWith({ kind, size, x, z, seed }) {
 export function createApp(store, distDir) {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '4kb' }));
+  app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/garden', (_req, res) => res.json({ flowers: store.all() }));
+
+  // Swaps the whole garden at once: an empty list clears it, a full one resets or restores it.
+  app.put('/api/garden', async (req, res) => {
+    const wanted = req.body?.flowers;
+    if (!Array.isArray(wanted)) return res.status(400).json({ error: 'flowers must be a list' });
+    if (wanted.length > MAX_FLOWERS) return res.status(400).json({ error: `a garden holds at most ${MAX_FLOWERS} flowers` });
+    const problem = wanted.map((f) => problemWith(f ?? {})).find(Boolean);
+    if (problem) return res.status(400).json({ error: problem });
+
+    const flowers = wanted.map(({ kind, size, x, z, seed = randomInt(2 ** 32) }) => ({ id: randomUUID(), kind, size, x, z, seed }));
+    await store.change(() => ({ next: flowers }));
+    res.json({ flowers });
+  });
 
   app.post('/api/flowers', async (req, res) => {
     const body = req.body ?? {};

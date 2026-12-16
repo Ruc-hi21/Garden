@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GARDEN_RADIUS } from '../shared/garden.js';
-import { digUpFlower, loadGarden, plantFlower } from './garden.js';
-import { DigIcon, LilyIcon, LisianthusIcon, MoonIcon, SoundOffIcon, SoundOnIcon, SunIcon } from './icons.jsx';
+import { starterGarden } from '../shared/starterGarden.js';
+import { digUpFlower, loadGarden, plantFlower, replaceGarden } from './garden.js';
+import { ChevronIcon, DigIcon, LilyIcon, LisianthusIcon, MoonIcon, SoundOffIcon, SoundOnIcon, SunIcon } from './icons.jsx';
 import { moonPhase } from './moonPhase.js';
-import { setSound, soundOn } from './sound.js';
+import { GUST_LENGTH, reducedMotion } from './scene/shared.js';
+import { setSound, soundOn, whoosh } from './sound.js';
 import World from './scene/World.jsx';
 
 const TOOLS = [
@@ -41,7 +43,10 @@ export default function App() {
   const [tool, setTool] = useState('lily');
   const [size, setSize] = useState('tall');
   const [notice, setNotice] = useState(null); // { text, undo? }
-  const newIds = useRef(new Set());
+  const [leaving, setLeaving] = useState([]); // flowers the wind is carrying off
+  const [ribbon, setRibbon] = useState(true); // the controls along the bottom
+  const [changing, setChanging] = useState(false);
+  const sprouting = useRef(new Map()); // flower id -> seconds to wait before it grows
   const beingDug = useRef(new Set());
 
   const load = useCallback(() => {
@@ -66,7 +71,7 @@ export default function App() {
   const plant = async (wish, message) => {
     try {
       const flower = await plantFlower(wish);
-      newIds.current.add(flower.id);
+      sprouting.current.set(flower.id, 0);
       setFlowers((all) => [...all, flower]);
       setNotice(message ? { text: message } : null);
     } catch (err) {
@@ -79,6 +84,48 @@ export default function App() {
     const r = Math.sqrt(Math.random()) * (GARDEN_RADIUS - 3);
     plant({ kind: tool, size, x: Math.cos(angle) * r, z: Math.sin(angle) * r }, `Planted a ${NAMES[tool]}.`);
   };
+
+  useEffect(() => {
+    if (!leaving.length) return;
+    const timer = setTimeout(() => setLeaving([]), GUST_LENGTH * 1000);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+
+  const swapGarden = async (wanted, then) => {
+    setChanging(true);
+    try {
+      then(await replaceGarden(wanted));
+    } catch (err) {
+      setNotice({ text: err.message });
+    } finally {
+      setChanging(false);
+    }
+  };
+
+  const regrow = (wanted, message) =>
+    swapGarden(wanted, (grown) => {
+      // Flowers come up in a ripple from the middle of the garden.
+      for (const f of grown) sprouting.current.set(f.id, Math.hypot(f.x, f.z) * 0.14);
+      setFlowers(grown);
+      setNotice({ text: message });
+    });
+
+  const clear = () => {
+    const before = flowers;
+    swapGarden([], () => {
+      if (!reducedMotion.matches) setLeaving(before);
+      whoosh();
+      setFlowers([]);
+      setNotice({
+        text: 'The wind cleared the garden.',
+        undo: () => {
+          setNotice(null);
+          regrow(before, 'Your flowers are back.');
+        },
+      });
+    });
+  };
+  const isClear = flowers?.length === 0;
 
   const dig = async (flower) => {
     if (beingDug.current.has(flower.id)) return;
@@ -108,8 +155,9 @@ export default function App() {
         <World
           night={night}
           flowers={flowers ?? []}
-          newIds={newIds.current}
-          tool={tool}
+          leaving={leaving}
+          sprouting={sprouting.current}
+          tool={ribbon ? tool : 'look'}
           onPlant={(x, z) => flowers && plant({ kind: tool, size, x, z })}
           onDig={dig}
         />
@@ -120,7 +168,7 @@ export default function App() {
           <h1>The Unlikely Garden</h1>
           {flowers && (
             <p>
-              {flowers.length} {flowers.length === 1 ? 'flower' : 'flowers'}
+              {isClear ? 'No flowers' : `${flowers.length} ${flowers.length === 1 ? 'flower' : 'flowers'}`}
               {night && ` under tonight’s ${moonPhase().name}`}
             </p>
           )}
@@ -129,8 +177,8 @@ export default function App() {
           <button
             type="button"
             className="switch"
-            aria-label={sound ? 'Mute the birds' : 'Unmute the birds'}
-            title={sound ? 'Mute the birds' : 'Unmute the birds'}
+            aria-label={sound ? 'Mute sounds' : 'Unmute sounds'}
+            title={sound ? 'Mute sounds' : 'Unmute sounds'}
             onClick={() => { setSound(!sound); setSoundState(!sound); }}
           >
             {sound ? <SoundOnIcon /> : <SoundOffIcon />}
@@ -149,8 +197,8 @@ export default function App() {
               {notice.text}
               {notice.undo && <button type="button" onClick={notice.undo}>Undo</button>}
             </p>
-          ) : !loadError && (
-            <p>{tool === 'dig' ? `${TAP} a bloom to dig it up` : `${TAP} the grass to plant, or a bloom to set its petals loose`}</p>
+          ) : ribbon && !loadError && (
+            <p>{tool === 'dig' ? `${TAP} a bloom to dig it up` : `${TAP} the grass to plant${isClear ? '' : ', or a bloom to set its petals loose'}`}</p>
           )}
         </div>
         {loadError ? (
@@ -158,7 +206,7 @@ export default function App() {
             <p className="hint">{loadError}</p>
             <button type="button" className="plain" onClick={load}>Try again</button>
           </div>
-        ) : (
+        ) : ribbon && (
           <div className="tray">
             <Choices legend="What to do" name="tool" options={TOOLS} value={tool} onChange={setTool} />
             {tool !== 'dig' && (
@@ -167,7 +215,21 @@ export default function App() {
                 <button type="button" className="plain" onClick={plantSomewhere} disabled={!flowers}>Plant anywhere</button>
               </>
             )}
+            <button
+              type="button"
+              className="plain sweep"
+              disabled={!flowers || changing}
+              onClick={isClear ? () => regrow(starterGarden(), 'The garden is back to how it began.') : clear}
+            >
+              {isClear ? 'Reset the garden' : 'Clear the garden'}
+            </button>
           </div>
+        )}
+        {!loadError && (
+          <button type="button" className="switch toggle" aria-expanded={ribbon} onClick={() => setRibbon(!ribbon)}>
+            <ChevronIcon up={!ribbon} />
+            <span>{ribbon ? 'Hide controls' : 'Show controls'}</span>
+          </button>
         )}
       </div>
     </>

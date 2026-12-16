@@ -1,4 +1,4 @@
-// Chirps are made on the spot, so there are no audio files to load.
+// Chirps and wind are made on the spot, so there are no audio files to load.
 const KEY = 'garden-sound';
 let context = null;
 let on = true;
@@ -23,6 +23,29 @@ function wake() {
   if (context.state !== 'running') context.resume().catch(() => {});
 }
 for (const event of ['pointerup', 'keydown']) window.addEventListener(event, wake);
+
+// Wind is filtered noise that swells, rises in pitch and dies away.
+export function whoosh() {
+  if (!on || context?.state !== 'running') return;
+  const length = 4.5;
+  const now = context.currentTime;
+  const noise = context.createBufferSource();
+  noise.buffer = context.createBuffer(1, context.sampleRate * length, context.sampleRate);
+  const data = noise.buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const filter = context.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = 0.9;
+  filter.frequency.setValueAtTime(220, now);
+  filter.frequency.exponentialRampToValueAtTime(900, now + 1.3);
+  filter.frequency.exponentialRampToValueAtTime(260, now + length);
+  const volume = context.createGain();
+  volume.gain.setValueAtTime(0, now);
+  volume.gain.linearRampToValueAtTime(0.16, now + 1.1);
+  volume.gain.linearRampToValueAtTime(0, now + length);
+  noise.connect(filter).connect(volume).connect(context.destination);
+  noise.start(now);
+}
 
 // A few quick falling whistles. Each chick has its own pitch. 0.16s a note, matching the beak.
 export function chirp(notes, id) {

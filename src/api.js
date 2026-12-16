@@ -14,6 +14,7 @@ async function request(path, options) {
 }
 
 export const loadGarden = () => request('/garden').then((body) => body.flowers);
-export const plantFlower = (flower) =>
-  request('/flowers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(flower) });
+const send = (method, body) => ({ method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+export const plantFlower = (flower) => request('/flowers', send('POST', flower));
+export const replaceGarden = (flowers) => request('/garden', send('PUT', { flowers })).then((body) => body.flowers);
 export const digUpFlower = (id) => request(`/flowers/${id}`, { method: 'DELETE' });

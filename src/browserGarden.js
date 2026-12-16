@@ -39,6 +39,12 @@ export async function plantFlower({ kind, size, x, z, seed = Math.floor(Math.ran
   return flower;
 }
 
+export async function replaceGarden(flowers) {
+  const fresh = flowers.map((f) => ({ ...f, id: crypto.randomUUID() }));
+  write(fresh);
+  return fresh;
+}
+
 export async function digUpFlower(id) {
   write(read().filter((f) => f.id !== id));
 }

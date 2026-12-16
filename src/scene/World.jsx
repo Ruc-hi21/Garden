@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -26,6 +26,14 @@ function Clock({ night }) {
   return null;
 }
 
+// Starts the wind whenever a new set of flowers is being cleared.
+function Gust({ leaving }) {
+  useLayoutEffect(() => {
+    if (leaving.length) uniforms.uGustAt.value = uniforms.uTime.value;
+  }, [leaving]);
+  return null;
+}
+
 // Narrow screens step back and turn toward the tree so the birds and flowers both fit.
 function View() {
   const camera = useThree((s) => s.camera);
@@ -43,7 +51,7 @@ function View() {
   );
 }
 
-export default function World({ night, flowers, newIds, tool, onPlant, onDig }) {
+export default function World({ night, flowers, leaving, sprouting, tool, onPlant, onDig }) {
   const digging = tool === 'dig';
   return (
     <Canvas
@@ -56,13 +64,14 @@ export default function World({ night, flowers, newIds, tool, onPlant, onDig }) 
     >
       <Clock night={night} />
       <View />
+      <Gust leaving={leaving} />
       <Sky />
       <FlowerLight />
-      <Ground planting={!digging} onPlant={onPlant} />
+      <Ground planting={!digging && tool !== 'look'} onPlant={onPlant} />
       <Tree />
       <Fireflies />
-      {flowers.map((f) => (
-        <Flower key={f.id} flower={f} isNew={newIds.has(f.id)} digging={digging} onDig={onDig} />
+      {[...leaving, ...flowers].map((f, i) => (
+        <Flower key={f.id} flower={f} growDelay={sprouting.get(f.id)} leaving={i < leaving.length} digging={digging} onDig={onDig} />
       ))}
     </Canvas>
   );
